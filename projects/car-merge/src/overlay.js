@@ -224,9 +224,32 @@
     ctx.restore();
   }
 
+  // ---------- centre hook: big, clear, animated (versions b / c) ----------
+  function hook(t) {
+    const Hk = O.HOOK; if (!Hk || t < Hk.t0 || t > Hk.t1 + 0.4) return;
+    const kin = prog(t, Hk.t0, 0.5), kout = prog(t, Hk.t1, 0.35), a = 1 - kout;
+    ctx.save(); ctx.globalAlpha = a;
+    if (Hk.dim) { const g = ctx.createRadialGradient(W / 2, Hk.y, 80, W / 2, Hk.y, 900); g.addColorStop(0, `rgba(0,0,0,${Hk.dim * eOut(kin)})`); g.addColorStop(1, `rgba(0,0,0,${Hk.dim * 0.55 * eOut(kin)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    const lh = Hk.lines.map(l => l[1] * 1.32), total = lh.reduce((x, y) => x + y, 0) + (Hk.sub ? 110 : 0);
+    let y = Hk.y - total / 2 + lh[0] / 2;
+    ctx.translate(W / 2, Hk.y); const sc = 1 + 0.12 * eOut(kout); ctx.scale(sc, sc); ctx.translate(-W / 2, -Hk.y); ctx.filter = `blur(${kout * 12}px)`;
+    if (Hk.panel) { const pw = 960, ph = total + 70, kp = eOutExpo(prog(t, Hk.t0, 0.45)); rr(W / 2 - pw / 2 * kp, Hk.y - ph / 2, pw * kp, ph, 44); ctx.fillStyle = 'rgba(10,12,11,0.72)'; ctx.fill(); ctx.strokeStyle = 'rgba(182,255,59,0.4)'; ctx.lineWidth = 2; ctx.stroke(); }
+    Hk.lines.forEach(([s, size, color], i) => {
+      ctx.save(); ctx.shadowColor = color === '#fff' ? 'rgba(0,0,0,0.6)' : color; ctx.shadowBlur = color === '#fff' ? 24 : 34;
+      popWords(s.split(' '), W / 2, y, `900 ${size}px ${FA}`, color, t, Hk.t0 + 0.1 + i * 0.35, { stagger: 0.1 });
+      ctx.restore(); y += lh[i] / 2 + (lh[i + 1] || 0) / 2;
+    });
+    if (Hk.sub) {
+      const sy = y + 34;
+      wipe(Hk.sub, W / 2, sy, `700 46px ${FA}`, Hk.dim ? '#fff' : LIME, prog(t, Hk.t0 + 0.2 + Hk.lines.length * 0.35, 0.5), { size: 40 });
+      const ul = 220 * eOutExpo(prog(t, Hk.t0 + 0.5 + Hk.lines.length * 0.35, 0.5)); ctx.fillStyle = LIME; ctx.fillRect(W / 2 - ul / 2, sy + 40, ul, 5);
+    }
+    ctx.restore();
+  }
+
   function drawOverlay(t) {
     ctx.setTransform(S, 0, 0, S, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.filter = 'none';
-    running(t); price(t); endCard(t);
+    hook(t); running(t); price(t); endCard(t);
   }
   async function init(scale, assets) {
     S = scale; const cv = document.getElementById('c'); cv.width = W * S; cv.height = H * S; ctx = cv.getContext('2d');

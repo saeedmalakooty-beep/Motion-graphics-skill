@@ -42,6 +42,8 @@
     let g = ctx.createLinearGradient(0, 0, 0, 760); g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(0.7, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 760);
     g = ctx.createLinearGradient(0, 1250, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.75)'); ctx.fillStyle = g; ctx.fillRect(0, 1250, W, H - 1250);
+    const kd = eOut(prog(t, 1.85, 0.5));
+    if (kd > 0) { const g2 = ctx.createRadialGradient(W / 2, 1180, 80, W / 2, 1180, 760); g2.addColorStop(0, `rgba(0,0,0,${0.66 * kd})`); g2.addColorStop(0.6, `rgba(0,0,0,${0.4 * kd})`); g2.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H); }
     // pill
     const kp = eBack(prog(t, 0.0, 0.45), 2);
     if (kp > 0) {
@@ -72,16 +74,24 @@
       ctx.save(); ctx.globalAlpha *= clamp(kn * 3); ctx.translate(W / 2, 610); const b = 1 + 0.07 * Math.sin(Math.PI * land); ctx.scale(b, b);
       ctx.shadowColor = `rgba(182,255,59,${0.6 * Math.sin(Math.PI * land)})`; ctx.shadowBlur = 40;
       const n = Math.round(26000 * kn / 10) * 10;
-      text(fa(n.toLocaleString('en-US')) + ' دلار', 0, 0, `900 136px ${FA}`, '#fff'); ctx.restore();
+      const ps = fa(n.toLocaleString('en-US')) + ' دلار';
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 4; text(ps, 0, 0, `900 136px ${FA}`, '#fff'); ctx.restore();
+      text(ps, 0, 0, `900 136px ${FA}`, '#fff'); ctx.restore();
     }
-    // teaser at the bottom
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 20;
-    popWords(['تا', 'پشت', 'فنس', 'چقدر', 'می‌شه؟'], W / 2, 1560, `900 84px ${FA}`, '#fff', t, 2.0, 0.09); ctx.restore();
-    wipe('تا آخر ببین', W / 2, 1675, `800 58px ${FA}`, LIME, prog(t, 2.55, 0.5));
-    const kv = prog(t, 2.9, 0.3);
+    // teaser: big and centred over a soft dark spotlight, the key words in glowing lime
+    const pz = 1 + 0.04 * Math.sin(Math.PI * prog(t, 2.55, 0.35));   // small punch when the lime line lands
+    ctx.save(); ctx.translate(W / 2, 1120); ctx.scale(pz, pz); ctx.translate(-W / 2, -1120);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 26;
+    popWords(['تا', 'پشت', 'فنس'], W / 2, 1040, `900 112px ${FA}`, '#fff', t, 1.95, 0.1); ctx.restore();
+    ctx.save(); ctx.shadowColor = LIME; ctx.shadowBlur = 38;
+    popWords(['چقدر', 'می‌شه؟'], W / 2, 1195, `900 150px ${FA}`, LIME, t, 2.3, 0.13); ctx.restore();
+    ctx.restore();
+    const ul = 260 * eOutExpo(prog(t, 2.75, 0.45)); ctx.fillStyle = LIME; ctx.fillRect(W / 2 - ul / 2, 1300, ul, 6);
+    wipe('تا آخر ببین', W / 2, 1385, `800 56px ${FA}`, '#fff', prog(t, 2.8, 0.45));
+    const kv = prog(t, 3.0, 0.25);
     if (kv > 0) { // bouncing chevrons
       for (let i = 0; i < 2; i++) {
-        const y = 1760 + i * 26 + Math.sin(t * 7 - i * 0.8) * 8;
+        const y = 1470 + i * 26 + Math.sin(t * 7 - i * 0.8) * 8;
         ctx.save(); ctx.globalAlpha *= kv * (1 - i * 0.4); ctx.strokeStyle = LIME; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(W / 2 - 26, y - 12); ctx.lineTo(W / 2, y + 12); ctx.lineTo(W / 2 + 26, y - 12); ctx.stroke(); ctx.restore();
       }

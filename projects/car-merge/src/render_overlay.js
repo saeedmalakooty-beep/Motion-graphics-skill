@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
+process.env.VERSION = opt('version', process.env.VERSION || 'a');
 const ROOT = path.join(__dirname, '..'), O = require('./overlay_data.js');
 const from = +opt('from', 0), to = +opt('to', O.DURATION), fps = +opt('fps', 30), scale = +opt('scale', 1), out = opt('out', 'cache/ovl');
 const jpg = a.includes('--jpg'), script = opt('script', path.join(__dirname, 'overlay.js'));
@@ -17,6 +18,7 @@ const images = { x7: b64('assets/images/tiers/x7.png', 'image/png') };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   await p.setContent('<html><body style="margin:0;background:transparent"><canvas id="c"></canvas></body></html>');
+  await p.addScriptTag({ content: `window.VERSION = ${JSON.stringify(process.env.VERSION)};` });
   await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'overlay_data.js'), 'utf8') });
   await p.addScriptTag({ content: fs.readFileSync(script, 'utf8') });
   await p.evaluate(([s, as]) => window.OVL.init(s, as), [scale, { images, fonts }]);
