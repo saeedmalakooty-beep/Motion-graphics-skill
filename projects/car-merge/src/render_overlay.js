@@ -6,19 +6,19 @@ const fs = require('fs'), path = require('path');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const ROOT = path.join(__dirname, '..'), O = require('./overlay_data.js');
 const from = +opt('from', 0), to = +opt('to', O.DURATION), fps = +opt('fps', 30), scale = +opt('scale', 1), out = opt('out', 'cache/ovl');
-const jpg = a.includes('--jpg');
+const jpg = a.includes('--jpg'), script = opt('script', path.join(__dirname, 'overlay.js'));
 fs.mkdirSync(out, { recursive: true });
 const b64 = (p, m) => `data:${m};base64,` + fs.readFileSync(path.join(ROOT, p)).toString('base64');
 const fv = f => b64('assets/fonts/vazirmatn/' + f, 'font/ttf');
 const fi = f => `data:font/otf;base64,` + fs.readFileSync('/usr/share/fonts/opentype/inter/' + f).toString('base64');
 const fonts = [['Vazir', '500', fv('Vazirmatn-Medium.ttf')], ['Vazir', '700', fv('Vazirmatn-Bold.ttf')], ['Vazir', '800', fv('Vazirmatn-ExtraBold.ttf')],
-  ['Vazir', '900', fv('Vazirmatn-Black.ttf')], ['Inter', '500', fi('Inter-Medium.otf')], ['Inter', '600', fi('Inter-SemiBold.otf')], ['Inter', '700', fi('Inter-Bold.otf')]];
+  ['Vazir', '900', fv('Vazirmatn-Black.ttf')], ['Inter', '500', fi('Inter-Medium.otf')], ['Inter', '600', fi('Inter-SemiBold.otf')], ['Inter', '700', fi('Inter-Bold.otf')], ['Inter', '800', fi('Inter-ExtraBold.otf')]];
 const images = { x7: b64('assets/images/tiers/x7.png', 'image/png') };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   await p.setContent('<html><body style="margin:0;background:transparent"><canvas id="c"></canvas></body></html>');
   await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'overlay_data.js'), 'utf8') });
-  await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'overlay.js'), 'utf8') });
+  await p.addScriptTag({ content: fs.readFileSync(script, 'utf8') });
   await p.evaluate(([s, as]) => window.OVL.init(s, as), [scale, { images, fonts }]);
   const n = Math.max(1, Math.round((to - from) * fps));
   for (let i = 0; i < n; i++) {

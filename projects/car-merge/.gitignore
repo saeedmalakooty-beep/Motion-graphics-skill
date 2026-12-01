@@ -5,3 +5,4 @@ assets/footage/ref_*
 assets/sfx/mix_raw.wav
 .env
 *.env
+assets/footage/user_*
