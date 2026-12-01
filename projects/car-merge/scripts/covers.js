@@ -6,15 +6,15 @@ const fv = f => b64('assets/fonts/vazirmatn/' + f, 'font/ttf');
 const fi = f => 'data:font/otf;base64,' + fs.readFileSync('/usr/share/fonts/opentype/inter/' + f).toString('base64');
 const COVERS = {
   // A: price first, then the centre question
-  a: { bg: 's1_plate', carY: 160, blocks: [
-    ['title', 'BMW X7', 250], ['sub', 'xDRIVE40i  ·  2020', 345], ['line', 385], ['chip', 'قیمت ویژه', 480], ['big', '۲۶,۰۰۰ دلار', 610, 136, '#fff'],
-    ['spot', 1250], ['big', 'تا پشت فنس', 1190, 110, '#fff'], ['big', 'چقدر می‌شه؟', 1345, 150, 'LIME'], ['line', 1450, 260]] },
+  a: { bg: 's1_plate', carY: 110, fit: true, dy: 0, pillY: 282, blocks: [
+    ['title', 'BMW X7', 385], ['sub', 'xDRIVE40i  ·  2020', 470], ['line', 505], ['chip', 'قیمت ویژه', 585], ['big', '۲۶,۰۰۰ دلار', 700, 120, '#fff'],
+    ['spot', 1500], ['big', 'تا پشت فنس', 1395, 96, '#fff'], ['big', 'چقدر می‌شه؟', 1530, 128, 'LIME'], ['line', 1625, 240]] },
   // B: the boss + price question, car under the tree
-  b: { bg: 's3_plate', carY: 260, blocks: [
+  b: { bg: 's3_plate', carY: 380, dy: 150, pillY: 300, blocks: [
     ['sub', 'BMW X7  ·  xDRIVE40i', 250], ['line', 290], ['big', 'رئیس بزرگ', 420, 130, '#fff'], ['big', 'خانواده X', 560, 130, '#fff'],
     ['big', 'فقط ۲۶ هزار دلار؟', 720, 112, 'LIME'], ['chip', 'تا آخر ببین', 860]] },
   // C: guess the landed price
-  c: { bg: 's0', carY: 330, fit: true, blocks: [
+  c: { bg: 's0', carY: 450, fit: true, scale: 0.86, dy: 130, pillY: 300, blocks: [
     ['sub', 'BMW X7  ·  xDRIVE40i', 230], ['line', 270], ['big', 'حدس بزن', 385, 130, '#fff'], ['big', 'تا پشت فنس چند؟', 530, 116, 'LIME'],
     ['small', 'قیمت خودرو ۲۶ هزار دلار', 640], ['chip', 'جوابتو کامنت کن', 745]] },
 };
@@ -31,10 +31,11 @@ const COVERS = {
       x.clearRect(0, 0, W, H);
       if (cfg.fit) { // move the photo down without enlarging it: blurred copy behind, sharp photo faded in from the top
         const sc = Math.max(W / im.width, H / im.height); x.save(); x.filter = 'blur(40px) brightness(0.7)'; x.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2 - 200, im.width * sc, im.height * sc); x.restore();
-        const sw = W / im.width, oc = document.createElement('canvas'); oc.width = W; oc.height = Math.round(im.height * sw); const o = oc.getContext('2d');
-        o.drawImage(im, 0, 0, W, oc.height); o.globalCompositeOperation = 'destination-in';
-        const m = o.createLinearGradient(0, 0, 0, 380); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)'); o.fillStyle = m; o.fillRect(0, 0, W, oc.height);
-        x.drawImage(oc, 0, cfg.carY);
+        const sw = W / im.width * (cfg.scale || 1), ow = Math.round(im.width * sw), oc = document.createElement('canvas'); oc.width = ow; oc.height = Math.round(im.height * sw); const o = oc.getContext('2d');
+        o.drawImage(im, 0, 0, ow, oc.height); o.globalCompositeOperation = 'destination-in';
+        const m = o.createLinearGradient(0, 0, 0, 380); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)'); o.fillStyle = m; o.fillRect(0, 0, ow, oc.height);
+        if (cfg.scale && cfg.scale < 1) { const sg = o.createLinearGradient(0, 0, ow, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.08, 'rgba(0,0,0,1)'); sg.addColorStop(0.92, 'rgba(0,0,0,1)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = sg; o.fillRect(0, 0, ow, oc.height); }
+        x.drawImage(oc, (W - ow) / 2, cfg.carY);
       } else {
         const s = Math.max(W / im.width, (H + cfg.carY) / im.height); x.drawImage(im, (W - im.width * s) / 2, H - im.height * s + cfg.carY, im.width * s, im.height * s);
       }
@@ -44,11 +45,12 @@ const COVERS = {
         x.shadowColor = 'rgba(0,0,0,0.7)'; x.shadowBlur = 28; x.shadowOffsetY = 4; x.fillText(s, cx, cy); if (glow) { x.shadowColor = col; x.shadowBlur = 40; x.shadowOffsetY = 0; x.fillText(s, cx, cy); } x.restore(); };
       // pill
       x.font = '600 34px Inter'; const pw = x.measureText('khazar.motor').width + 104;
-      x.beginPath(); x.roundRect(W - 40 - pw, 70, pw, 74, 37); x.fillStyle = 'rgba(18,20,19,0.8)'; x.fill();
-      x.fillStyle = LIME; x.beginPath(); x.arc(W - 40 - pw + 40, 107, 11, 0, 7); x.fill();
-      T('khazar.motor', W - 40 - pw / 2 + 18, 108, '600 34px Inter', '#fff', 'ltr');
-      for (const bl of cfg.blocks) {
-        const [type] = bl;
+      const PY = cfg.pillY || 300; x.beginPath(); x.roundRect(W - 40 - pw, PY - 37, pw, 74, 37); x.fillStyle = 'rgba(18,20,19,0.8)'; x.fill();
+      x.fillStyle = LIME; x.beginPath(); x.arc(W - 40 - pw + 40, PY, 11, 0, 7); x.fill();
+      T('khazar.motor', W - 40 - pw / 2 + 18, PY + 1, '600 34px Inter', '#fff', 'ltr');
+      const DY = cfg.dy || 0;
+      for (const bl0 of cfg.blocks) {
+        const bl = bl0.map((v, i) => (i === (bl0[0] === 'line' || bl0[0] === 'spot' ? 1 : 2) ? v + DY : v)); const [type] = bl;
         if (type === 'title') T(bl[1], W / 2 + 7, bl[2], '800 132px Inter', '#fff', 'ltr', '14px');
         if (type === 'sub') T(bl[1], W / 2, bl[2], '500 38px Inter', 'rgba(255,255,255,0.9)', 'ltr', '9px');
         if (type === 'line') { const w = bl[2] || 160; x.fillStyle = LIME; x.fillRect(W / 2 - w / 2, bl[1], w, 6); }
