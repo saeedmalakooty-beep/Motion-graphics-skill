@@ -36,6 +36,18 @@ writeFileSync(`${T}/list.txt`, files.map(f => `file '${f.split('/').pop()}'`).jo
 ff('-f', 'concat', '-safe', '0', '-i', `${T}/list.txt`, '-c', 'copy', `${T}/base.mp4`);
 execFileSync('node', ['src/render_overlay.js', '--version', VER, '--fps', '30', '--out', `${T}/ovl`], { stdio: 'inherit' });
 ff('-i', `${T}/base.mp4`, '-framerate', '30', '-i', `${T}/ovl/%05d.png`, '-filter_complex', '[0:v][1:v]overlay=0:0:shortest=1,format=yuv420p[v]', '-map', '[v]', ...ENC, `${T}/video.mp4`);
+if (O.INTRO_ONLY) { // opener + the user's own video (their voice/music start exactly where their video starts)
+  const USER = 'assets/footage/user_1201/1201.mp4', cuts = O.CUTS.slice(1).map(c => c.t0);
+  const wh = cuts.map((t, i) => `anoisesrc=d=0.28:c=pink:r=48000:a=0.35,highpass=f=500,lowpass=f=7000,afade=t=in:d=0.2:curve=exp,afade=t=out:st=0.2:d=0.08,adelay=${Math.round((t - 0.2) * 1000)}|${Math.round((t - 0.2) * 1000)}[w${i}]`);
+  const fin = `anoisesrc=d=0.5:c=pink:r=48000:a=0.5,highpass=f=300,lowpass=f=6000,afade=t=in:d=0.4:curve=exp,afade=t=out:st=0.42:d=0.08,adelay=${Math.round((O.DURATION - 0.5) * 1000)}|${Math.round((O.DURATION - 0.5) * 1000)}[wf]`;
+  const g = [...wh, fin, `anullsrc=r=48000:cl=stereo,atrim=0:${O.DURATION}[z]`, `[z]${cuts.map((_, i) => `[w${i}]`).join('')}[wf]amix=inputs=${cuts.length + 2}:normalize=0,atrim=0:${O.DURATION},pan=stereo|c0=c0|c1=c0[a]`].join(';');
+  ff('-filter_complex', g, '-map', '[a]', '-ar', '48000', `${T}/intro_audio.wav`);
+  ff('-i', `${T}/video.mp4`, '-i', `${T}/intro_audio.wav`, '-vf', 'scale=2160:3840:flags=lanczos,setsar=1', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', String(O.DURATION), `${T}/intro_4k.mp4`);
+  const out = `renders/final/x7_version_${VER}.mp4`;
+  ff('-i', `${T}/intro_4k.mp4`, '-i', USER, '-filter_complex', '[0:v]setsar=1,fps=30[v0];[1:v]setsar=1,fps=30[v1];[1:a]aresample=48000[a1];[v0][0:a][v1][a1]concat=n=2:v=1:a=1[v][a]',
+    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out);
+  console.log('done →', out); process.exit(0);
+}
 // audio: the user's music bed (+ merge chimes under the fast merge game in version b), faded out, -14 LUFS
 const D = O.DURATION.toFixed(3), fo = (O.DURATION - 1.2).toFixed(3);
 let graph, ins;
