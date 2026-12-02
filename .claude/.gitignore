@@ -3,3 +3,4 @@ kit/vendor/
 kit/.venv/
 kit/models/
 skills/*/node_modules/
+__pycache__/
